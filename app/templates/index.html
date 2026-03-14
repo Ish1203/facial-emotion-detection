@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emotion Detector</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #0f0f0f; color: #e8e8e8; min-height: 100vh; }
+
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid #222;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1rem; font-weight: 500; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e; animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      height: calc(100vh - 57px);
+    }
+
+    .feed-wrap {
+      position: relative; background: #000;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .feed-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+    .sidebar {
+      border-left: 1px solid #222;
+      padding: 1.5rem 1.25rem;
+      display: flex; flex-direction: column; gap: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .label {
+      font-size: 11px; font-weight: 500;
+      letter-spacing: 0.07em; text-transform: uppercase;
+      color: #666; margin-bottom: 8px;
+    }
+
+    .emotion-display { text-align: center; padding: 1.5rem 0; }
+    .emotion-name { font-size: 2rem; font-weight: 600; transition: color 0.3s; }
+    .emotion-conf { font-size: 0.85rem; color: #888; margin-top: 4px; }
+
+    .bar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+    .bar-label { font-size: 12px; color: #aaa; min-width: 68px; }
+    .bar-bg { flex: 1; height: 5px; background: #222; border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+    .bar-pct { font-size: 11px; color: #555; min-width: 34px; text-align: right; }
+
+    .divider { border: none; border-top: 1px solid #222; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="dot"></div>
+  <h1>Facial Emotion Detection</h1>
+</header>
+
+<div class="layout">
+  <div class="feed-wrap">
+    <img id="feed" src="/video_feed" alt="webcam feed">
+  </div>
+
+  <div class="sidebar">
+    <div>
+      <div class="label">Detected emotion</div>
+      <div class="emotion-display">
+        <div class="emotion-name" id="emotion-name">—</div>
+        <div class="emotion-conf" id="emotion-conf">Waiting for face…</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div>
+      <div class="label">All probabilities</div>
+      <div id="bars"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMOTIONS = ["Angry","Disgust","Fear","Happy","Neutral","Sad","Surprise"];
+const COLORS = {
+  Angry:"#ef4444", Disgust:"#22c55e", Fear:"#a855f7",
+  Happy:"#06b6d4", Neutral:"#9ca3af", Sad:"#f97316", Surprise:"#eab308"
+};
+
+const barsEl = document.getElementById("bars");
+EMOTIONS.forEach(e => {
+  barsEl.insertAdjacentHTML("beforeend", `
+    <div class="bar-row">
+      <span class="bar-label">${e}</span>
+      <div class="bar-bg">
+        <div class="bar-fill" id="bar-${e}" style="width:0%;background:${COLORS[e]}"></div>
+      </div>
+      <span class="bar-pct" id="pct-${e}">0%</span>
+    </div>`);
+});
+
+async function poll() {
+  try {
+    const res = await fetch("/predict");
+    const { emotion, confidence, all } = await res.json();
+    if (emotion !== "—") {
+      document.getElementById("emotion-name").textContent = emotion;
+      document.getElementById("emotion-name").style.color = COLORS[emotion];
+      document.getElementById("emotion-conf").textContent =
+        `${(confidence * 100).toFixed(1)}% confidence`;
+    }
+    if (all) {
+      EMOTIONS.forEach(e => {
+        const pct = ((all[e] || 0) * 100).toFixed(1);
+        document.getElementById(`bar-${e}`).style.width = pct + "%";
+        document.getElementById(`pct-${e}`).textContent = pct + "%";
+      });
+    }
+  } catch (_) {}
+  setTimeout(poll, 300);
+}
+
+poll();
+</script>
+</body>
+</html>
