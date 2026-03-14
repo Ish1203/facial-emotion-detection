@@ -14,7 +14,7 @@ import time
 app = Flask(__name__)
 
 # ── Load model & face detector ─────────────────────────────────────────────
-MODEL_PATH   = os.path.join(os.path.dirname(__file__), "..", "models", "emotion_cnn.h5")
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "emotion_cnn_best.h5")
 CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
 
 model        = load_model(MODEL_PATH)
